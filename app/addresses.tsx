@@ -87,7 +87,7 @@ export default function AddressesScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <Header title="My Addresses" showSearch={false} showBack />
 
       {isLoading ? (

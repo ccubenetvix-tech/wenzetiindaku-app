@@ -113,7 +113,7 @@ export default function CartScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <Header showSearch={false} showBack title="Shopping Cart" />
 
       {items.length === 0 ? (

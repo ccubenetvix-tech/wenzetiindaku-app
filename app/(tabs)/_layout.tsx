@@ -9,6 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 function CartTabIcon({ color, focused }: { color: string; focused: boolean }) {
   const cartCount = useCartItemCount();
@@ -32,6 +33,9 @@ function CartTabIcon({ color, focused }: { color: string; focused: boolean }) {
 }
 
 export default function TabLayout() {
+  // Edge-to-edge Android: keep the tab bar above the gesture navigation bar
+  const insets = useSafeAreaInsets();
+
   return (
     <Tabs
       screenOptions={{
@@ -42,8 +46,8 @@ export default function TabLayout() {
           backgroundColor: Colors.white,
           borderTopColor: Colors.border.light,
           paddingTop: 8,
-          paddingBottom: 8,
-          height: 60,
+          paddingBottom: Math.max(insets.bottom, 8),
+          height: 60 + insets.bottom,
         },
         tabBarLabelStyle: {
           fontSize: 11,

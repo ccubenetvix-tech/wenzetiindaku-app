@@ -31,8 +31,10 @@ const WenzeLogo = require('@/assets/images/splash-icon.png');
 const OTP_LENGTH = 6;
 const RESEND_COUNTDOWN = 60;
 
+// Mirrors the backend's isValidPassword (utils/validation.js):
+// at least 8 characters with uppercase, lowercase and a digit
 const isStrongPassword = (password: string): boolean =>
-  password.length >= 8 && /[^A-Za-z0-9]/.test(password);
+  password.length >= 8 && /[a-z]/.test(password) && /[A-Z]/.test(password) && /\d/.test(password);
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
@@ -87,7 +89,7 @@ export default function ForgotPasswordScreen() {
     if (!isStrongPassword(newPassword)) {
       Alert.alert(
         'Weak Password',
-        'Password must be at least 8 characters and include a special character.',
+        'Password must be at least 8 characters and include an uppercase letter, a lowercase letter and a number.',
       );
       return;
     }
@@ -108,7 +110,7 @@ export default function ForgotPasswordScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <StatusBar style="dark" />
       <KeyboardAvoidingView
         style={styles.container}

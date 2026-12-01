@@ -62,7 +62,7 @@ export default function ChatThreadScreen() {
 
   if (!isAuthenticated) {
     return (
-      <SafeAreaView style={styles.container} edges={['top']}>
+      <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
         <View style={styles.center}>
           <Ionicons name="lock-closed-outline" size={48} color={Colors.gray[300]} />
           <Text style={styles.emptyText}>Please sign in to view this conversation</Text>
@@ -109,7 +109,7 @@ export default function ChatThreadScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>

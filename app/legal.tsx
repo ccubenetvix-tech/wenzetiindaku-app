@@ -53,7 +53,7 @@ export default function LegalScreen() {
   const [loading, setLoading] = useState(true);
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <Header title={title} showSearch={false} showBack />
       <View style={styles.webContainer}>
         {loading && (

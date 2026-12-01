@@ -67,7 +67,7 @@ export default function OrdersScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <Header title="My Orders" showSearch={false} showBack />
 
       {isLoading ? (

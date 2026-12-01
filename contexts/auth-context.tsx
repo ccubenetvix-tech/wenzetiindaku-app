@@ -64,6 +64,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clientId: process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID || "",
     iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || "",
     androidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID || "",
+    // openid scope is required so Google returns an id_token — the backend's
+    // /auth/google/verify-token verifies an ID token, not an access token
+    scopes: ["openid", "profile", "email"],
   });
 
   useEffect(() => {
@@ -73,8 +76,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (response?.type === "success") {
       const { authentication } = response;
-      if (authentication?.accessToken)
-        handleGoogleAccessToken(authentication.accessToken);
+      // Backend verifies a Google ID token (verifyIdToken) — the id_token
+      // comes from the OIDC token exchange; accessToken is only a fallback
+      const googleToken = authentication?.idToken ?? authentication?.accessToken;
+      if (googleToken) handleGoogleToken(googleToken);
     } else if (response?.type === "error") {
       setError("Google sign in failed. Please try again.");
     }
@@ -93,13 +98,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const handleGoogleAccessToken = async (accessToken: string) => {
+  const handleGoogleToken = async (token: string) => {
     try {
       setIsLoading(true);
       const res = await fetch(`${ApiConfig.baseUrl}/auth/google/verify-token`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ accessToken }),
+        body: JSON.stringify({ token }),
       });
 
       if (res.ok) {
@@ -138,11 +143,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     // Fallback: lightweight Google profile, not a full backend-authenticated session
+    // (only possible when we hold an access token — ID tokens can't call userinfo)
     try {
       const googleRes = await fetch(
         "https://www.googleapis.com/userinfo/v2/me",
         {
-          headers: { Authorization: `Bearer ${accessToken}` },
+          headers: { Authorization: `Bearer ${token}` },
         },
       );
       const userInfo = await googleRes.json();

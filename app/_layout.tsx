@@ -25,7 +25,7 @@ import { DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import { QueryClient } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
-import { Stack } from 'expo-router';
+import { Stack, useSegments, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Image, StyleSheet, Text, View } from 'react-native';
@@ -151,6 +151,34 @@ function AppPushRegistrar() {
   return null;
 }
 
+/**
+ * Auth rule: ONLY authenticated users can use the app.
+ * Unauthenticated users are pushed to /login; signed-in users hitting the
+ * auth screens are sent to the main tabs. Deep links included.
+ */
+function AuthGate({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated, isLoading } = useAuth();
+  const segments = useSegments();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (isLoading) return;
+    const inAuthGroup =
+      segments[0] === 'login' ||
+      segments[0] === 'signup' ||
+      segments[0] === 'verify-otp' ||
+      segments[0] === 'forgot-password';
+
+    if (!isAuthenticated && !inAuthGroup) {
+      router.replace('/login');
+    } else if (isAuthenticated && inAuthGroup) {
+      router.replace('/(tabs)');
+    }
+  }, [isAuthenticated, isLoading, segments, router]);
+
+  return <>{children}</>;
+}
+
 export default function RootLayout() {
   const [splashDone, setSplashDone] = useState(false);
 
@@ -178,19 +206,17 @@ export default function RootLayout() {
             <AppPushRegistrar />
             {/* App ships light-mode only, matching the website default */}
             <ThemeProvider value={WenzeLightTheme}>
-              <Stack screenOptions={{ headerShown: false }}>
-                {/* Let Expo Router auto-discover routes from file system */}
-                {/* Only declare screens that need special options */}
-                <Stack.Screen name="cart" options={{ presentation: 'modal' }} />
-                <Stack.Screen name="search" options={{ presentation: 'modal' }} />
-                <Stack.Screen name="checkout" options={{ presentation: 'modal' }} />
-                <Stack.Screen
-                  name="checkout/maishapay"
-                  options={{ presentation: 'fullScreenModal' }}
-                />
-              </Stack>
-              <StatusBar style="auto" />
-              {!splashDone && <SplashOverlay onDone={() => setSplashDone(true)} />}
+              <AuthGate>
+                <Stack screenOptions={{ headerShown: false }}>
+                  {/* Let Expo Router auto-discover routes from file system */}
+                  {/* Only declare screens that need special options */}
+                  <Stack.Screen name="cart" options={{ presentation: 'modal' }} />
+                  <Stack.Screen name="search" options={{ presentation: 'modal' }} />
+                  <Stack.Screen name="checkout" options={{ presentation: 'modal' }} />
+                </Stack>
+                <StatusBar style="auto" />
+                {!splashDone && <SplashOverlay onDone={() => setSplashDone(true)} />}
+              </AuthGate>
             </ThemeProvider>
           </AuthProvider>
         </PersistQueryClientProvider>

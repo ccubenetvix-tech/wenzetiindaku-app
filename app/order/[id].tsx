@@ -27,7 +27,7 @@ export default function OrderDetailScreen() {
 
   if (isLoading) {
     return (
-      <SafeAreaView style={styles.container} edges={['top']}>
+      <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
         <Header title="Order Details" showSearch={false} showBack />
         <View style={styles.center}><ActivityIndicator size="large" color={Colors.primary} /></View>
       </SafeAreaView>
@@ -36,7 +36,7 @@ export default function OrderDetailScreen() {
 
   if (isError || !order) {
     return (
-      <SafeAreaView style={styles.container} edges={['top']}>
+      <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
         <Header title="Order Details" showSearch={false} showBack />
         <View style={styles.center}>
           <Ionicons name="alert-circle-outline" size={48} color={Colors.error} />
@@ -49,7 +49,7 @@ export default function OrderDetailScreen() {
   const currentStep = STATUS_STEPS.indexOf(order.status);
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <Header title={`Order #${order.orderNumber || order.id.slice(0, 8).toUpperCase()}`} showSearch={false} showBack />
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>

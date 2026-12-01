@@ -34,7 +34,7 @@ export default function StoreDetailsScreen() {
 
   if (error) {
     return (
-      <SafeAreaView style={styles.container} edges={['top']}>
+      <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
         <Header showSearch={false} showBack title={name || 'Store'} />
         <ErrorState 
           message="Failed to load store" 
@@ -111,7 +111,7 @@ export default function StoreDetailsScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <Header showSearch={false} showBack title={name || 'Store'} />
       
       <FlatList

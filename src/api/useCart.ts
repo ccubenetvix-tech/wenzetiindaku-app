@@ -191,9 +191,13 @@ export function useSyncedCart() {
     addItem(product, quantity);
     try {
       await addToCartApi(product.id, quantity);
+      // Re-sync so local items carry the real backend cart-row ids
+      // (PUT/DELETE /cart/:itemId need the real id, not the synthetic one)
+      await loadRemoteCart();
     } catch (e) {
       // Optionally: rollback or refetch
       console.warn("Failed to sync addToCart to backend", e);
+      await loadRemoteCart();
     }
   }
 

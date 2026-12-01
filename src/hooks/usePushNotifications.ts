@@ -2,34 +2,46 @@
  * Push Notifications Hook
  * Registers for Expo push notifications and stores the token.
  * Call once from the root layout after authentication.
+ *
+ * NOTE: Android remote push does NOT work inside Expo Go (removed in SDK 53).
+ * In Expo Go this hook is a no-op; it activates in development/production builds.
  */
 
-import { ApiConfig } from '@/src/config';
+import { ApiConfig, StorageKeys } from '@/src/config';
 import { Colors } from '@/src/theme';
 import { secureStorage } from '@/src/storage';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
-import * as Notifications from 'expo-notifications';
+import type * as NotificationsType from 'expo-notifications';
 import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldPlaySound: true,
-    shouldSetBadge: true,
-    shouldShowBanner: true,
-    shouldShowList: true,
-  }),
-});
+// Importing expo-notifications inside Expo Go raises a scary ERROR banner
+// (Android remote push removed from Expo Go) — lazy-load it only in real builds.
+const isExpoGo = Constants.executionEnvironment === 'storeClient';
+const Notifications: typeof NotificationsType | null = isExpoGo
+  ? null
+  : require('expo-notifications');
+
+if (Notifications) {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowAlert: true,
+      shouldPlaySound: true,
+      shouldSetBadge: true,
+      shouldShowBanner: true,
+      shouldShowList: true,
+    }),
+  });
+}
 
 export function usePushNotifications(isAuthenticated: boolean) {
   const [expoPushToken, setExpoPushToken] = useState<string | null>(null);
-  const notificationListener = useRef<Notifications.EventSubscription | undefined>(undefined);
-  const responseListener = useRef<Notifications.EventSubscription | undefined>(undefined);
+  const notificationListener = useRef<NotificationsType.EventSubscription | undefined>(undefined);
+  const responseListener = useRef<NotificationsType.EventSubscription | undefined>(undefined);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || isExpoGo || !Notifications) return;
 
     registerForPushNotifications().then(token => {
       if (token) {
@@ -58,6 +70,8 @@ export function usePushNotifications(isAuthenticated: boolean) {
 }
 
 async function registerForPushNotifications(): Promise<string | null> {
+  if (!Notifications) return null;
+
   if (!Device.isDevice) {
     console.log('[Push] Must use a physical device for push notifications');
     return null;
@@ -102,8 +116,10 @@ async function registerForPushNotifications(): Promise<string | null> {
 
 async function sendTokenToServer(token: string): Promise<void> {
   try {
-    const authToken = await secureStorage.getItem('@wenzetiindaku:auth_token');
+    const authToken = await secureStorage.getItem(StorageKeys.authToken);
     if (!authToken) return;
+    // Backend endpoint for push-token registration is not implemented yet —
+    // this is a silent no-op until the backend adds it.
     await fetch(`${ApiConfig.baseUrl}/customer/push-token`, {
       method: 'POST',
       headers: {

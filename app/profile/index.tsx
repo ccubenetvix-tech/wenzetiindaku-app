@@ -34,7 +34,7 @@ export default function ProfileScreen() {
   const { data: profile, isLoading, isError, refetch } = useCustomerProfile();
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <Header title="My Profile" showSearch={false} showBack />
 
       {isLoading ? (
