@@ -13,7 +13,9 @@
         "EXPO_PUBLIC_ENABLE_MOCK_DATA": "false",
         "EXPO_PUBLIC_ENABLE_DEBUG_LOGS": "true",
         "EXPO_PUBLIC_API_BASE_URL": "https://wenzetiindaku-backend-production.up.railway.app/api",
-        "EXPO_PUBLIC_API_TIMEOUT": "10000"
+        "EXPO_PUBLIC_API_TIMEOUT": "10000",
+        "EXPO_PUBLIC_GOOGLE_CLIENT_ID": "471387618725-rjkr8emktiaf7p2k91jho9818pvqluoi.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "471387618725-9taj6fg9s9870eq2r1ciuehs66vipbcl.apps.googleusercontent.com"
       }
     },
     "preview": {
@@ -24,7 +26,9 @@
         "EXPO_PUBLIC_ENABLE_MOCK_DATA": "false",
         "EXPO_PUBLIC_ENABLE_DEBUG_LOGS": "false",
         "EXPO_PUBLIC_API_BASE_URL": "https://wenzetiindaku-backend-production.up.railway.app/api",
-        "EXPO_PUBLIC_API_TIMEOUT": "10000"
+        "EXPO_PUBLIC_API_TIMEOUT": "10000",
+        "EXPO_PUBLIC_GOOGLE_CLIENT_ID": "471387618725-rjkr8emktiaf7p2k91jho9818pvqluoi.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "471387618725-9taj6fg9s9870eq2r1ciuehs66vipbcl.apps.googleusercontent.com"
       },
       "ios": {
         "simulator": false
@@ -38,7 +42,9 @@
         "EXPO_PUBLIC_ENABLE_MOCK_DATA": "false",
         "EXPO_PUBLIC_ENABLE_DEBUG_LOGS": "false",
         "EXPO_PUBLIC_API_BASE_URL": "https://wenzetiindaku-backend-production.up.railway.app/api",
-        "EXPO_PUBLIC_API_TIMEOUT": "10000"
+        "EXPO_PUBLIC_API_TIMEOUT": "10000",
+        "EXPO_PUBLIC_GOOGLE_CLIENT_ID": "471387618725-rjkr8emktiaf7p2k91jho9818pvqluoi.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "471387618725-9taj6fg9s9870eq2r1ciuehs66vipbcl.apps.googleusercontent.com"
       },
       "ios": {
         "resourceClass": "m-medium"
