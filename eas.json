@@ -14,7 +14,8 @@
         "EXPO_PUBLIC_ENABLE_DEBUG_LOGS": "true",
         "EXPO_PUBLIC_API_BASE_URL": "https://wenzetiindaku-backend-production.up.railway.app/api",
         "EXPO_PUBLIC_API_TIMEOUT": "10000",
-        "EXPO_PUBLIC_GOOGLE_CLIENT_ID": "471387618725-rjkr8emktiaf7p2k91jho9818pvqluoi.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_CLIENT_ID": "471387618725-5nur5erg3irr6aqe61f2p0pp0aqpentq.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "471387618725-ec8iv8dnmd4ejk4lg5obgqvimsfbgvas.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "471387618725-9taj6fg9s9870eq2r1ciuehs66vipbcl.apps.googleusercontent.com"
       }
     },
@@ -27,7 +28,8 @@
         "EXPO_PUBLIC_ENABLE_DEBUG_LOGS": "false",
         "EXPO_PUBLIC_API_BASE_URL": "https://wenzetiindaku-backend-production.up.railway.app/api",
         "EXPO_PUBLIC_API_TIMEOUT": "10000",
-        "EXPO_PUBLIC_GOOGLE_CLIENT_ID": "471387618725-rjkr8emktiaf7p2k91jho9818pvqluoi.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_CLIENT_ID": "471387618725-5nur5erg3irr6aqe61f2p0pp0aqpentq.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "471387618725-ec8iv8dnmd4ejk4lg5obgqvimsfbgvas.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "471387618725-9taj6fg9s9870eq2r1ciuehs66vipbcl.apps.googleusercontent.com"
       },
       "ios": {
@@ -43,7 +45,8 @@
         "EXPO_PUBLIC_ENABLE_DEBUG_LOGS": "false",
         "EXPO_PUBLIC_API_BASE_URL": "https://wenzetiindaku-backend-production.up.railway.app/api",
         "EXPO_PUBLIC_API_TIMEOUT": "10000",
-        "EXPO_PUBLIC_GOOGLE_CLIENT_ID": "471387618725-rjkr8emktiaf7p2k91jho9818pvqluoi.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_CLIENT_ID": "471387618725-5nur5erg3irr6aqe61f2p0pp0aqpentq.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "471387618725-ec8iv8dnmd4ejk4lg5obgqvimsfbgvas.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "471387618725-9taj6fg9s9870eq2r1ciuehs66vipbcl.apps.googleusercontent.com"
       },
       "ios": {
