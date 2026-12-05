@@ -15,6 +15,7 @@ import React, {
   ReactNode,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
 
@@ -60,13 +61,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const nonce = useRef(
+    Math.random().toString(36).substring(2) + Date.now().toString(36),
+  ).current;
+
   const [, response, promptAsync] = Google.useAuthRequest({
+    // Use the WEB client: the backend verifies the id_token against this
+    // audience (OAuth2Client(process.env.GOOGLE_CLIENT_ID)).
     clientId: process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID || "",
-    iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || "",
-    androidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID || "",
-    // openid scope is required so Google returns an id_token — the backend's
-    // /auth/google/verify-token verifies an ID token, not an access token
+    // Android-type Google clients reject custom redirect URIs entirely; a
+    // WEB client with this URI registered in Google Cloud ("Authorized
+    // redirect URIs") sends the id_token back into the app via deep link.
+    redirectUri: "com.ccubenetvixtech.wenzetiindakuapp:/oauthredirect",
+    responseType: "id_token",
     scopes: ["openid", "profile", "email"],
+    extraParams: { nonce },
   });
 
   useEffect(() => {
@@ -75,11 +84,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (response?.type === "success") {
-      const { authentication } = response;
-      // Backend verifies a Google ID token (verifyIdToken) — the id_token
-      // comes from the OIDC token exchange; accessToken is only a fallback
-      const googleToken = authentication?.idToken ?? authentication?.accessToken;
+      // id_token response type delivers the token in the redirect params
+      const googleToken = response.params?.id_token;
       if (googleToken) handleGoogleToken(googleToken);
+      else setError("Google sign in failed. Please try again.");
     } else if (response?.type === "error") {
       setError("Google sign in failed. Please try again.");
     }

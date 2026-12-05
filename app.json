@@ -78,6 +78,18 @@
       "typedRoutes": true,
       "reactCompiler": true
     },
+    "intentFilters": [
+      {
+        "action": "VIEW",
+        "autoVerify": false,
+        "data": [
+          {
+            "scheme": "com.ccubenetvixtech.wenzetiindakuapp"
+          }
+        ],
+        "category": ["BROWSABLE", "DEFAULT"]
+      }
+    ],
     "extra": {
       "router": {},
       "eas": {
