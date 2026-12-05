@@ -93,7 +93,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const result = await WebBrowser.openAuthSessionAsync(
         `${ApiConfig.baseUrl}/auth/google`,
-        "https://www.wenzetiindaku.com/auth/callback",
+        // Origin-level match: the backend first redirects to
+        // /auth/callback?token=... (what we parse), then the website's
+        // callback page client-redirects to /update-profile — catch the
+        // FIRST wenzetiindaku.com navigation either way.
+        "https://www.wenzetiindaku.com",
       );
       if (result.type !== "success") {
         return; // user closed the browser
