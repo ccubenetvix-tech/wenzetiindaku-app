@@ -9,6 +9,7 @@ import { ApiConfig, logger, StorageKeys } from "@/src/config";
 import { secureStorage } from "@/src/storage";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Google from "expo-auth-session/providers/google";
+import { exchangeCodeAsync } from "expo-auth-session";
 import * as WebBrowser from "expo-web-browser";
 import React, {
   createContext,
@@ -61,21 +62,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const nonce = useRef(
-    Math.random().toString(36).substring(2) + Date.now().toString(36),
-  ).current;
+  // Android-type Google OAuth clients only accept the built-in
+  // reverse-client-id redirect scheme (allowed automatically because the
+  // client registers our package name + EAS keystore SHA-1). Web clients
+  // cannot register custom schemes — Google's console rejects them.
+  const androidGoogleClientId =
+    process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID || "";
+  const googleRedirectUri = `com.googleusercontent.apps.${androidGoogleClientId.replace(
+    ".apps.googleusercontent.com",
+    "",
+  )}:/oauthredirect`;
 
-  const [, response, promptAsync] = Google.useAuthRequest({
-    // Use the WEB client: the backend verifies the id_token against this
-    // audience (OAuth2Client(process.env.GOOGLE_CLIENT_ID)).
-    clientId: process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID || "",
-    // Android-type Google clients reject custom redirect URIs entirely; a
-    // WEB client with this URI registered in Google Cloud ("Authorized
-    // redirect URIs") sends the id_token back into the app via deep link.
-    redirectUri: "com.ccubenetvixtech.wenzetiindakuapp:/oauthredirect",
-    responseType: "id_token",
+  const [request, response, promptAsync] = Google.useAuthRequest({
+    clientId: androidGoogleClientId,
+    redirectUri: googleRedirectUri,
     scopes: ["openid", "profile", "email"],
-    extraParams: { nonce },
+    usePKCE: true,
   });
 
   useEffect(() => {
@@ -83,14 +85,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (response?.type === "success") {
-      // id_token response type delivers the token in the redirect params
-      const googleToken = response.params?.id_token;
-      if (googleToken) handleGoogleToken(googleToken);
-      else setError("Google sign in failed. Please try again.");
-    } else if (response?.type === "error") {
-      setError("Google sign in failed. Please try again.");
+    if (response?.type !== "success") {
+      if (response?.type === "error") {
+        setError("Google sign in failed. Please try again.");
+      }
+      return;
     }
+
+    // Code + PKCE flow: exchange the code for tokens (no client secret
+    // needed for an Android OAuth client). The id_token aud = Android
+    // client — accepted by the backend's verify-token endpoint.
+    (async () => {
+      try {
+        const code = response.params?.code;
+        if (!code || !request?.codeVerifier) {
+          setError("Google sign in failed. Please try again.");
+          return;
+        }
+        const tokens = await exchangeCodeAsync(
+          {
+            clientId: androidGoogleClientId,
+            code,
+            redirectUri: googleRedirectUri,
+            scopes: ["openid", "profile", "email"],
+            extraParams: { code_verifier: request.codeVerifier },
+          },
+          { tokenEndpoint: "https://oauth2.googleapis.com/token" },
+        );
+        if (tokens.idToken) {
+          handleGoogleToken(tokens.idToken);
+        } else {
+          setError("Google sign in failed. Please try again.");
+        }
+      } catch (e) {
+        logger.error("Google code exchange failed:", e);
+        setError("Google sign in failed. Please try again.");
+      }
+    })();
   }, [response]);
 
   const loadStoredUser = async () => {
