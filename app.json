@@ -78,18 +78,6 @@
       "typedRoutes": true,
       "reactCompiler": true
     },
-    "intentFilters": [
-      {
-        "action": "VIEW",
-        "autoVerify": false,
-        "data": [
-          {
-            "scheme": "com.googleusercontent.apps.471387618725-9taj6fg9s9870eq2r1ciuehs66vipbcl"
-          }
-        ],
-        "category": ["BROWSABLE", "DEFAULT"]
-      }
-    ],
     "extra": {
       "router": {},
       "eas": {

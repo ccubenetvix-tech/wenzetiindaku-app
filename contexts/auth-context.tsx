@@ -8,15 +8,12 @@
 import { ApiConfig, logger, StorageKeys } from "@/src/config";
 import { secureStorage } from "@/src/storage";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import * as Google from "expo-auth-session/providers/google";
-import { exchangeCodeAsync } from "expo-auth-session";
 import * as WebBrowser from "expo-web-browser";
 import React, {
   createContext,
   ReactNode,
   useContext,
   useEffect,
-  useRef,
   useState,
 } from "react";
 
@@ -62,67 +59,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Android-type Google OAuth clients only accept the built-in
-  // reverse-client-id redirect scheme (allowed automatically because the
-  // client registers our package name + EAS keystore SHA-1). Web clients
-  // cannot register custom schemes — Google's console rejects them.
-  const androidGoogleClientId =
-    process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID || "";
-  const googleRedirectUri = `com.googleusercontent.apps.${androidGoogleClientId.replace(
-    ".apps.googleusercontent.com",
-    "",
-  )}:/oauthredirect`;
-
-  const [request, response, promptAsync] = Google.useAuthRequest({
-    clientId: androidGoogleClientId,
-    redirectUri: googleRedirectUri,
-    scopes: ["openid", "profile", "email"],
-    usePKCE: true,
-  });
-
   useEffect(() => {
     loadStoredUser();
   }, []);
-
-  useEffect(() => {
-    if (response?.type !== "success") {
-      if (response?.type === "error") {
-        setError("Google sign in failed. Please try again.");
-      }
-      return;
-    }
-
-    // Code + PKCE flow: exchange the code for tokens (no client secret
-    // needed for an Android OAuth client). The id_token aud = Android
-    // client — accepted by the backend's verify-token endpoint.
-    (async () => {
-      try {
-        const code = response.params?.code;
-        if (!code || !request?.codeVerifier) {
-          setError("Google sign in failed. Please try again.");
-          return;
-        }
-        const tokens = await exchangeCodeAsync(
-          {
-            clientId: androidGoogleClientId,
-            code,
-            redirectUri: googleRedirectUri,
-            scopes: ["openid", "profile", "email"],
-            extraParams: { code_verifier: request.codeVerifier },
-          },
-          { tokenEndpoint: "https://oauth2.googleapis.com/token" },
-        );
-        if (tokens.idToken) {
-          handleGoogleToken(tokens.idToken);
-        } else {
-          setError("Google sign in failed. Please try again.");
-        }
-      } catch (e) {
-        logger.error("Google code exchange failed:", e);
-        setError("Google sign in failed. Please try again.");
-      }
-    })();
-  }, [response]);
 
   const loadStoredUser = async () => {
     try {
@@ -137,78 +76,66 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const handleGoogleToken = async (token: string) => {
+  /**
+   * Google sign-in — IDENTICAL server-side flow to the website:
+   * 1. Open the backend's GET /auth/google in a secure browser session.
+   * 2. The backend performs the whole OAuth dance (Web client + secret stay
+   *    server-side; its Google callback URLs are already registered).
+   * 3. On success the backend redirects to the website's callback page with
+   *    our JWT (?token=...). openAuthSessionAsync detects that navigation and
+   *    hands the URL back to the app.
+   * 4. Load the user with GET /auth/me and persist the session.
+   */
+  const signInWithGoogle = async () => {
     try {
+      setError(null);
       setIsLoading(true);
-      const res = await fetch(`${ApiConfig.baseUrl}/auth/google/verify-token`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token }),
-      });
 
-      if (res.ok) {
-        const json = await res.json();
-        // Backend: { success: true, data: { user, token, refreshToken } }
-        const payload = json.data ?? json;
-        const rawUser = payload.user;
+      const result = await WebBrowser.openAuthSessionAsync(
+        `${ApiConfig.baseUrl}/auth/google`,
+        "https://www.wenzetiindaku.com/auth/callback",
+      );
+      if (result.type !== "success") {
+        return; // user closed the browser
+      }
 
-        const userData: User = {
-          id: rawUser.id,
-          email: rawUser.email,
-          name:
-            rawUser.name ||
-            `${rawUser.first_name ?? ""} ${rawUser.last_name ?? ""}`.trim() ||
-            rawUser.email,
-          picture: rawUser.picture,
-          role: rawUser.role as UserRole,
-        };
-
-        await AsyncStorage.setItem(StorageKeys.user, JSON.stringify(userData));
-        await secureStorage.setItem(StorageKeys.authToken, payload.token);
-        if (payload.refreshToken) {
-          await secureStorage.setItem(
-            StorageKeys.refreshToken,
-            payload.refreshToken,
-          );
-        }
-        setUser(userData);
-        setError(null);
+      const tokenMatch = result.url.match(/[?&]token=([^&]+)/);
+      if (!tokenMatch) {
+        setError("Google sign in failed. Please try again.");
         return;
       }
-    } catch (e) {
-      logger.warn(
-        "Backend Google exchange failed, falling back to Google userinfo (limited mode)",
-      );
-    }
+      const jwt = decodeURIComponent(tokenMatch[1]);
 
-    // Fallback: lightweight Google profile, not a full backend-authenticated session
-    // (only possible when we hold an access token — ID tokens can't call userinfo)
-    try {
-      const googleRes = await fetch(
-        "https://www.googleapis.com/userinfo/v2/me",
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      );
-      const userInfo = await googleRes.json();
+      const meRes = await fetch(`${ApiConfig.baseUrl}/auth/me`, {
+        headers: { Authorization: `Bearer ${jwt}` },
+      });
+      const meJson = await meRes.json();
+      if (!meRes.ok || !meJson?.data?.user) {
+        setError(
+          meJson?.error?.message ||
+            "Google sign in failed. Please try again.",
+        );
+        return;
+      }
+      const rawUser = meJson.data.user;
 
       const userData: User = {
-        id: userInfo.id,
-        email: userInfo.email,
-        name: userInfo.name || userInfo.email,
-        picture: userInfo.picture,
+        id: rawUser.id,
+        email: rawUser.email,
+        name:
+          [rawUser.firstName, rawUser.lastName].filter(Boolean).join(" ") ||
+          rawUser.email,
+        picture: rawUser.profilePhoto,
         role: "customer",
       };
 
       await AsyncStorage.setItem(StorageKeys.user, JSON.stringify(userData));
-      // Important: do NOT store the Google access token as backend auth token
+      await secureStorage.setItem(StorageKeys.authToken, jwt);
       setUser(userData);
-      setError(
-        "Limited Google login: some features may be unavailable. Please try again later.",
-      );
-    } catch (e) {
-      logger.error("Failed to fetch Google user info:", e);
-      setError("Failed to get user information from Google.");
+      setError(null);
+    } catch (e: any) {
+      logger.error("Google sign in failed:", e);
+      setError("Google sign in failed. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -386,16 +313,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw e;
     } finally {
       setIsLoading(false);
-    }
-  };
-
-  const signInWithGoogle = async () => {
-    try {
-      setError(null);
-      await promptAsync();
-    } catch (e: any) {
-      setError("Google sign in failed. Please try again.");
-      throw e;
     }
   };
 
