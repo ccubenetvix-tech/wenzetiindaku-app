@@ -16,6 +16,7 @@ import React, {
   useEffect,
   useState,
 } from "react";
+import { Linking } from "react-native";
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -81,35 +82,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    * 1. Open the backend's GET /auth/google in a secure browser session.
    * 2. The backend performs the whole OAuth dance (Web client + secret stay
    *    server-side; its Google callback URLs are already registered).
-   * 3. On success the backend redirects to the website's callback page with
-   *    our JWT (?token=...). openAuthSessionAsync detects that navigation and
-   *    hands the URL back to the app.
+   * 3. With ?mobile=1 the backend redirects to the app's deep link
+   *    (wenzetiindakuapp://auth/callback?token=...) — caught by the Linking
+   *    listener below.
    * 4. Load the user with GET /auth/me and persist the session.
    */
-  const signInWithGoogle = async () => {
+  const finishGoogleSignIn = async (jwt: string) => {
     try {
-      setError(null);
-      setIsLoading(true);
-
-      const result = await WebBrowser.openAuthSessionAsync(
-        `${ApiConfig.baseUrl}/auth/google`,
-        // Origin-level match: the backend first redirects to
-        // /auth/callback?token=... (what we parse), then the website's
-        // callback page client-redirects to /update-profile — catch the
-        // FIRST wenzetiindaku.com navigation either way.
-        "https://www.wenzetiindaku.com",
-      );
-      if (result.type !== "success") {
-        return; // user closed the browser
-      }
-
-      const tokenMatch = result.url.match(/[?&]token=([^&]+)/);
-      if (!tokenMatch) {
-        setError("Google sign in failed. Please try again.");
-        return;
-      }
-      const jwt = decodeURIComponent(tokenMatch[1]);
-
       const meRes = await fetch(`${ApiConfig.baseUrl}/auth/me`, {
         headers: { Authorization: `Bearer ${jwt}` },
       });
@@ -141,6 +120,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logger.error("Google sign in failed:", e);
       setError("Google sign in failed. Please try again.");
     } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const signInWithGoogle = async () => {
+    try {
+      setError(null);
+      setIsLoading(true);
+
+      let handled = false;
+      const sub = Linking.addEventListener("url", (event) => {
+        const match = event.url.match(/[?&]token=([^&]+)/);
+        if (match && !handled) {
+          handled = true;
+          sub.remove();
+          finishGoogleSignIn(decodeURIComponent(match[1]));
+        }
+      });
+
+      const result = await WebBrowser.openAuthSessionAsync(
+        `${ApiConfig.baseUrl}/auth/google?mobile=1`,
+        "wenzetiindakuapp://auth/callback",
+      );
+      sub.remove();
+
+      // Fallback: some Android versions hand the final redirect URL back
+      // through the browser result instead of the deep link
+      if (!handled && result.type === "success") {
+        const match = result.url?.match?.(/[?&]token=([^&]+)/);
+        if (match) {
+          handled = true;
+          await finishGoogleSignIn(decodeURIComponent(match[1]));
+        }
+      }
+      if (!handled) {
+        setIsLoading(false); // user cancelled
+      }
+    } catch (e: any) {
+      logger.error("Google sign in failed:", e);
+      setError("Google sign in failed. Please try again.");
       setIsLoading(false);
     }
   };
