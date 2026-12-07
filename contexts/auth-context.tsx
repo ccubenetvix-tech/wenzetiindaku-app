@@ -49,6 +49,7 @@ interface AuthContextType {
   requestPasswordReset: (email: string) => Promise<void>;
   resetPassword: (email: string, otp: string, newPassword: string) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
+  finishGoogleSignIn: (jwt: string) => Promise<void>;
   signOut: () => Promise<void>;
   error: string | null;
 }
@@ -367,6 +368,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         requestPasswordReset,
         resetPassword,
         signInWithGoogle,
+        finishGoogleSignIn,
         signOut,
         error,
       }}
