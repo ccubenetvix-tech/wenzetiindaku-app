@@ -28,8 +28,8 @@ const WenzeLogo = require('@/assets/images/splash-icon.png');
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { signInWithEmail, adminSignIn, signInWithGoogle, isLoading } = useAuth();
-  const [role, setRole] = useState<'customer' | 'vendor' | 'admin'>('customer');
+  const { signInWithEmail, signInWithGoogle, isLoading } = useAuth();
+  const [role, setRole] = useState<'customer' | 'vendor'>('customer');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -41,11 +41,6 @@ export default function LoginScreen() {
       return;
     }
     try {
-      if (role === 'admin') {
-        await adminSignIn(email.trim(), password);
-        router.replace('/admin');
-        return;
-      }
       await signInWithEmail(email, password, role);
       router.replace(role === 'vendor' ? '/vendor' : '/(tabs)');
     } catch (err: any) {
@@ -106,9 +101,7 @@ export default function LoginScreen() {
           <Text style={styles.subtitleText}>
             {role === 'customer'
               ? 'Sign in to your customer account'
-              : role === 'vendor'
-                ? 'Sign in to your vendor account'
-                : 'Sign in to the admin console'}
+              : 'Sign in to your vendor account'}
           </Text>
         </View>
 
@@ -116,14 +109,14 @@ export default function LoginScreen() {
         <View style={styles.formContainer}>
           {/* Role selector */}
           <View style={styles.roleRow}>
-            {(['customer', 'vendor', 'admin'] as const).map((r) => (
+            {(['customer', 'vendor'] as const).map((r) => (
               <TouchableOpacity
                 key={r}
                 style={[styles.roleChip, role === r && styles.roleChipActive]}
                 onPress={() => setRole(r)}
               >
                 <Text style={[styles.roleChipText, role === r && styles.roleChipTextActive]}>
-                  {r === 'customer' ? 'Customer' : r === 'vendor' ? 'Vendor' : 'Admin'}
+                  {r === 'customer' ? 'Customer' : 'Vendor'}
                 </Text>
               </TouchableOpacity>
             ))}
