@@ -66,7 +66,7 @@ const queryClient = new QueryClient({
 const asyncStoragePersister = createAsyncStoragePersister({
   storage: AsyncStorage,
   throttleTime: 1000,
-  key: 'WENZE_QUERY_CACHE',
+  key: 'WENZE_QUERY_CACHE_V2',
 });
 
 // Navigation theme matching the website brand
@@ -85,13 +85,14 @@ const WenzeLightTheme = {
 const SPLASH_DURATION = 2200;
 
 /**
- * Animated brand splash overlay shown on launch, then faded out.
- * Replaces the previous splash screen route.
+ * Animated brand splash overlay shown on launch.
+ * NOTE: no zIndex/elevation and no fade-out animation on removal — mutating
+ * the view tree with drawing-order (zIndex) set mid-draw crashes RN New Arch
+ * on Android 15 (getChildDrawingOrder invalid index).
  */
 function SplashOverlay({ onDone }: { onDone: () => void }) {
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.5)).current;
-  const exitAnim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     Animated.parallel([
@@ -107,19 +108,12 @@ function SplashOverlay({ onDone }: { onDone: () => void }) {
       }),
     ]).start();
 
-    const timer = setTimeout(() => {
-      Animated.timing(exitAnim, {
-        toValue: 0,
-        duration: 400,
-        useNativeDriver: true,
-      }).start(() => onDone());
-    }, SPLASH_DURATION);
-
+    const timer = setTimeout(onDone, SPLASH_DURATION);
     return () => clearTimeout(timer);
-  }, [fadeAnim, scaleAnim, exitAnim, onDone]);
+  }, [fadeAnim, scaleAnim, onDone]);
 
   return (
-    <Animated.View style={[styles.splashContainer, { opacity: exitAnim }]}>
+    <View style={styles.splashContainer}>
       <StatusBar style="light" />
       <Animated.View
         style={[
@@ -140,7 +134,7 @@ function SplashOverlay({ onDone }: { onDone: () => void }) {
       <Animated.View style={[styles.footer, { opacity: fadeAnim }]}>
         <Text style={styles.footerText}>Connecting Buyers &amp; Sellers</Text>
       </Animated.View>
-    </Animated.View>
+    </View>
   );
 }
 
@@ -157,24 +151,34 @@ function AppPushRegistrar() {
  * auth screens are sent to the main tabs. Deep links included.
  */
 function AuthGate({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
   const segments = useSegments();
   const router = useRouter();
 
   useEffect(() => {
     if (isLoading) return;
+    const seg = segments[0] as string | undefined;
     const inAuthGroup =
-      segments[0] === 'login' ||
-      segments[0] === 'signup' ||
-      segments[0] === 'verify-otp' ||
-      segments[0] === 'forgot-password';
+      seg === 'login' ||
+      seg === 'signup' ||
+      seg === 'verify-otp' ||
+      seg === 'forgot-password';
+    const role = user?.role ?? 'customer';
+    const homeForRole =
+      role === 'vendor' ? '/vendor' : role === 'admin' ? '/admin' : '/(tabs)';
 
     if (!isAuthenticated && !inAuthGroup) {
       router.replace('/login');
     } else if (isAuthenticated && inAuthGroup) {
+      router.replace(homeForRole);
+    } else if (isAuthenticated && seg === 'vendor' && role !== 'vendor') {
+      // Role guard: only vendors in the vendor area
+      router.replace('/(tabs)');
+    } else if (isAuthenticated && seg === 'admin' && role !== 'admin') {
+      // Role guard: only admins in the admin console
       router.replace('/(tabs)');
     }
-  }, [isAuthenticated, isLoading, segments, router]);
+  }, [isAuthenticated, isLoading, segments, user?.role, router]);
 
   return <>{children}</>;
 }
@@ -231,7 +235,6 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    zIndex: 100,
   },
   logoContainer: {
     alignItems: 'center',

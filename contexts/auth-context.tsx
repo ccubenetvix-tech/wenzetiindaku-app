@@ -20,7 +20,7 @@ import { Linking } from "react-native";
 
 WebBrowser.maybeCompleteAuthSession();
 
-type UserRole = "customer" | "vendor" | undefined;
+type UserRole = "customer" | "vendor" | "admin" | undefined;
 
 interface User {
   id: string;
@@ -48,8 +48,10 @@ interface AuthContextType {
   }) => Promise<void>;
   requestPasswordReset: (email: string) => Promise<void>;
   resetPassword: (email: string, otp: string, newPassword: string) => Promise<void>;
+  adminSignIn: (email: string, password: string) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
   finishGoogleSignIn: (jwt: string) => Promise<void>;
+  deleteAccount: (confirmation: string) => Promise<void>;
   signOut: () => Promise<void>;
   error: string | null;
 }
@@ -73,6 +75,50 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     } catch (e) {
       logger.error("Failed to load user from storage:", e);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  /**
+   * Admin sign-in — POST /admin/login (env-configured credentials server-side).
+   * The admin token is stored like any other session token; role routes the
+   * user to the admin dashboard via AuthGate.
+   */
+  const adminSignIn = async (email: string, password: string) => {
+    try {
+      setError(null);
+      setIsLoading(true);
+
+      const res = await fetch(`${ApiConfig.baseUrl}/admin/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const json = await res.json();
+
+      if (!res.ok) {
+        throw new Error(
+          json?.error?.message ??
+            json?.message ??
+            "Admin sign in failed. Please try again.",
+        );
+      }
+
+      const payload = json.data ?? json;
+      const userData: User = {
+        id: payload.admin?.id ?? "admin",
+        email: payload.admin?.email ?? email,
+        name: "Admin",
+        role: "admin",
+      };
+
+      await AsyncStorage.setItem(StorageKeys.user, JSON.stringify(userData));
+      await secureStorage.setItem(StorageKeys.authToken, payload.token);
+      setUser(userData);
+    } catch (e: any) {
+      setError(e.message || "Admin sign in failed. Please try again.");
+      throw e;
     } finally {
       setIsLoading(false);
     }
@@ -357,6 +403,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const deleteAccount = async (confirmation: string) => {
+    try {
+      setIsLoading(true);
+      const token = await secureStorage.getItem(StorageKeys.authToken);
+      if (!token) throw new Error("Not signed in");
+
+      const res = await fetch(`${ApiConfig.baseUrl}/customer/delete-account`, {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ confirmation }),
+      });
+      const json = await res.json().catch(() => null);
+
+      if (!res.ok) {
+        throw new Error(
+          json?.error?.message ??
+            json?.message ??
+            "Failed to delete account. Please try again.",
+        );
+      }
+
+      // Wipe all local session data
+      await AsyncStorage.removeItem(StorageKeys.user);
+      await AsyncStorage.removeItem(StorageKeys.cart);
+      await secureStorage.multiRemove([
+        StorageKeys.authToken,
+        StorageKeys.refreshToken,
+      ]);
+      setUser(null);
+    } catch (e: any) {
+      logger.error("Delete account failed:", e);
+      setError(e.message || "Failed to delete account.");
+      throw e;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -367,8 +454,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signUpCustomer,
         requestPasswordReset,
         resetPassword,
+        adminSignIn,
         signInWithGoogle,
         finishGoogleSignIn,
+        deleteAccount,
         signOut,
         error,
       }}

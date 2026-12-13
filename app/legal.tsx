@@ -15,35 +15,35 @@ import { WebView } from 'react-native-webview';
 const LEGAL_URLS: Record<string, { title: string; url: string }> = {
   privacy: {
     title: 'Privacy Policy',
-    url: 'https://wenzetiindaku.com/privacy-policy',
+    url: 'https://www.wenzetiindaku.com/privacy',
   },
   terms: {
     title: 'Terms of Service',
-    url: 'https://wenzetiindaku.com/terms-of-service',
+    url: 'https://www.wenzetiindaku.com/terms',
   },
   cookies: {
     title: 'Cookie Policy',
-    url: 'https://wenzetiindaku.com/cookie-policy',
+    url: 'https://www.wenzetiindaku.com/cookies',
   },
   vendor: {
     title: 'Vendor Terms',
-    url: 'https://wenzetiindaku.com/vendor-terms',
+    url: 'https://www.wenzetiindaku.com/vendor-terms',
   },
   help: {
     title: 'Help Center',
-    url: 'https://wenzetiindaku.com/help',
+    url: 'https://www.wenzetiindaku.com/help',
   },
   faq: {
     title: 'FAQs',
-    url: 'https://wenzetiindaku.com/faq',
+    url: 'https://www.wenzetiindaku.com/faq',
   },
   shipping: {
     title: 'Shipping Info',
-    url: 'https://wenzetiindaku.com/shipping',
+    url: 'https://www.wenzetiindaku.com/shipping',
   },
   returns: {
     title: 'Returns & Refunds',
-    url: 'https://wenzetiindaku.com/returns',
+    url: 'https://www.wenzetiindaku.com/returns',
   },
 };
 

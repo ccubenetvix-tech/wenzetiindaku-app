@@ -3,16 +3,17 @@
  * Shopping cart with items, quantities, and checkout
  */
 
-import { CartItem, useCartStore } from '@/src/api';
+import { CartItem, useCartStore, useSyncedCart } from '@/src/api';
 import { EmptyState, Header } from '@/src/components';
 import { BorderRadius, Colors, FontFamily, FontSize, Shadow, Spacing } from '@/src/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import React from 'react';
+import React, { useState } from 'react';
 import {
     Alert,
     FlatList,
     Image,
+    RefreshControl,
     StyleSheet,
     Text,
     TouchableOpacity,
@@ -85,12 +86,21 @@ function CartItemCard({ item }: { item: CartItem }) {
 export default function CartScreen() {
   const router = useRouter();
   const { items, clearCart } = useCartStore();
+  const { loadRemoteCart } = useSyncedCart();
+  const [refreshing, setRefreshing] = useState(false);
 
-  // Calculate totals
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await loadRemoteCart();
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  // Calculate totals — VAT is already included in vendor prices; no shipping charge
   const subtotal = items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-  const shipping = subtotal >= 50 ? 0 : (subtotal > 0 ? 5 : 0);
-  const tax = 0; // No tax for now
-  const total = subtotal + shipping + tax;
+  const total = subtotal;
 
   const handleCheckout = () => {
     // Navigate to checkout flow
@@ -139,27 +149,17 @@ export default function CartScreen() {
             contentContainerStyle={styles.listContent}
             showsVerticalScrollIndicator={false}
             renderItem={({ item }) => <CartItemCard item={item} />}
+            refreshControl={
+              <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
+            }
           />
 
           {/* Order Summary */}
           <View style={styles.summaryContainer}>
             <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Subtotal</Text>
+              <Text style={styles.summaryLabel}>Subtotal (VAT included)</Text>
               <Text style={styles.summaryValue}>${subtotal.toFixed(2)}</Text>
             </View>
-            
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Shipping</Text>
-              <Text style={styles.summaryValue}>
-                {shipping === 0 ? 'FREE' : `$${shipping.toFixed(2)}`}
-              </Text>
-            </View>
-
-            {subtotal < 50 && subtotal > 0 && (
-              <Text style={styles.freeShippingNote}>
-                Add ${(50 - subtotal).toFixed(2)} more for free shipping
-              </Text>
-            )}
 
             <View style={styles.divider} />
 

@@ -67,13 +67,11 @@ export function OrderSummaryCard({
         </View>
         <View style={styles.row}>
           <Text style={styles.label}>Shipping</Text>
-          <Text style={[styles.value, summary.shipping === 0 && styles.freeShipping]}>
-            {summary.shipping === 0 ? 'FREE' : `$${summary.shipping.toFixed(2)}`}
-          </Text>
+          <Text style={styles.freeShipping}>FREE</Text>
         </View>
         <View style={styles.row}>
-          <Text style={styles.label}>VAT ({(summary.vatRate * 100).toFixed(0)}%)</Text>
-          <Text style={styles.value}>${summary.vat.toFixed(2)}</Text>
+          <Text style={styles.label}>VAT</Text>
+          <Text style={styles.label}>Included</Text>
         </View>
         {summary.discount && summary.discount > 0 && (
           <View style={styles.row}>
