@@ -17,6 +17,7 @@ import { useRouter } from 'expo-router';
 import React from 'react';
 import {
   ActivityIndicator,
+  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -58,7 +59,7 @@ function MenuItem({ icon, label, badge, onPress, accent, isLast }: MenuItemProps
 
 export default function AccountScreen() {
   const router = useRouter();
-  const { user, isAuthenticated, isLoading: authLoading, signOut } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading, signOut, deleteAccount } = useAuth();
   const { data: profile } = useCustomerProfile();
   const { data: orders } = useCustomerOrders();
   const { data: addresses } = useCustomerAddresses();
@@ -80,6 +81,29 @@ export default function AccountScreen() {
 
   const handleSignOut = () => {
     signOut();
+  };
+
+  const handleDeleteAccount = () => {
+    Alert.alert(
+      'Delete Account',
+      'This will permanently delete your account, orders history and personal data. This action cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete My Account',
+          style: 'destructive',
+          onPress: () => {
+            deleteAccount('DELETE')
+              .then(() => {
+                Alert.alert('Account Deleted', 'Your account has been permanently deleted.');
+              })
+              .catch((e: any) => {
+                Alert.alert('Error', e?.message || 'Failed to delete account.');
+              });
+          },
+        },
+      ],
+    );
   };
 
   const orderCount = orders?.length;
@@ -191,12 +215,6 @@ export default function AccountScreen() {
           <Text style={styles.sectionTitle}>Support &amp; Legal</Text>
           <View style={styles.menuCard}>
             <MenuItem
-              icon="chatbubble-ellipses-outline"
-              label="Chat & Support"
-              accent
-              onPress={() => router.push('/chat')}
-            />
-            <MenuItem
               icon="document-text-outline"
               label="Terms of Service"
               onPress={() => router.push('/legal?type=terms')}
@@ -215,6 +233,10 @@ export default function AccountScreen() {
             <TouchableOpacity style={styles.logoutButton} onPress={handleSignOut}>
               <Ionicons name="log-out-outline" size={20} color={Colors.error} />
               <Text style={styles.logoutText}>Sign Out</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.deleteButton} onPress={handleDeleteAccount}>
+              <Ionicons name="trash-outline" size={18} color={Colors.error} />
+              <Text style={styles.deleteText}>Delete Account</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -416,6 +438,19 @@ const styles = StyleSheet.create({
   logoutText: {
     fontSize: FontSize.md,
     fontFamily: FontFamily.semibold,
+    color: Colors.error,
+  },
+  deleteButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.sm,
+    paddingVertical: Spacing.md,
+    marginTop: Spacing.sm,
+  },
+  deleteText: {
+    fontSize: FontSize.sm,
+    fontFamily: FontFamily.medium,
     color: Colors.error,
   },
   footerText: {

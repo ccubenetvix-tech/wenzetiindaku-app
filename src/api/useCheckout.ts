@@ -61,9 +61,10 @@ interface CheckoutState {
   canProceedToReview: () => boolean;
 }
 
-const VAT_RATE = 0.16; // 16% VAT
-const FREE_SHIPPING_THRESHOLD = 50;
-const SHIPPING_COST = 10;
+// VAT is already included in vendor prices — the app never adds VAT.
+// Shipping charges are not confirmed yet — no shipping cost is applied.
+const VAT_RATE = 0;
+const SHIPPING_COST = 0;
 
 const initialShippingAddress: ShippingAddress = {
   label: 'Home',
@@ -222,7 +223,7 @@ export const useCheckoutStore = create<CheckoutState>()(
       },
     }),
     {
-      name: 'wenze-checkout-storage',
+      name: 'wenze-checkout-storage-v2',
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (state) => ({
         sessionId: state.sessionId,
@@ -237,11 +238,13 @@ export const useCheckoutStore = create<CheckoutState>()(
 );
 
 // Helper functions
+// VAT is included in vendor prices; no shipping charge — total = items total,
+// matching the backend's order total_amount calculation
 export function calculateOrderSummary(items: CartItem[]): OrderSummary {
   const subtotal = items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-  const shipping = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : (subtotal > 0 ? SHIPPING_COST : 0);
-  const vat = subtotal * VAT_RATE;
-  const total = subtotal + shipping + vat;
+  const shipping = 0;
+  const vat = 0;
+  const total = subtotal;
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
 
   return {

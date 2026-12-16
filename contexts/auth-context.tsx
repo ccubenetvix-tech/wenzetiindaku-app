@@ -8,7 +8,6 @@
 import { ApiConfig, logger, StorageKeys } from "@/src/config";
 import { secureStorage } from "@/src/storage";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import * as Google from "expo-auth-session/providers/google";
 import * as WebBrowser from "expo-web-browser";
 import React, {
   createContext,
@@ -17,10 +16,11 @@ import React, {
   useEffect,
   useState,
 } from "react";
+import { Linking } from "react-native";
 
 WebBrowser.maybeCompleteAuthSession();
 
-type UserRole = "customer" | "vendor" | undefined;
+type UserRole = "customer" | "vendor" | "admin" | undefined;
 
 interface User {
   id: string;
@@ -48,7 +48,10 @@ interface AuthContextType {
   }) => Promise<void>;
   requestPasswordReset: (email: string) => Promise<void>;
   resetPassword: (email: string, otp: string, newPassword: string) => Promise<void>;
+  adminSignIn: (email: string, password: string) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
+  finishGoogleSignIn: (jwt: string) => Promise<void>;
+  deleteAccount: (confirmation: string) => Promise<void>;
   signOut: () => Promise<void>;
   error: string | null;
 }
@@ -60,25 +63,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [, response, promptAsync] = Google.useAuthRequest({
-    clientId: process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID || "",
-    iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || "",
-    androidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID || "",
-  });
-
   useEffect(() => {
     loadStoredUser();
   }, []);
-
-  useEffect(() => {
-    if (response?.type === "success") {
-      const { authentication } = response;
-      if (authentication?.accessToken)
-        handleGoogleAccessToken(authentication.accessToken);
-    } else if (response?.type === "error") {
-      setError("Google sign in failed. Please try again.");
-    }
-  }, [response]);
 
   const loadStoredUser = async () => {
     try {
@@ -93,78 +80,133 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const handleGoogleAccessToken = async (accessToken: string) => {
+  /**
+   * Admin sign-in — POST /admin/login (env-configured credentials server-side).
+   * The admin token is stored like any other session token; role routes the
+   * user to the admin dashboard via AuthGate.
+   */
+  const adminSignIn = async (email: string, password: string) => {
     try {
+      setError(null);
       setIsLoading(true);
-      const res = await fetch(`${ApiConfig.baseUrl}/auth/google/verify-token`, {
+
+      const res = await fetch(`${ApiConfig.baseUrl}/admin/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ accessToken }),
+        body: JSON.stringify({ email, password }),
       });
+      const json = await res.json();
 
-      if (res.ok) {
-        const json = await res.json();
-        // Backend: { success: true, data: { user, token, refreshToken } }
-        const payload = json.data ?? json;
-        const rawUser = payload.user;
+      if (!res.ok) {
+        throw new Error(
+          json?.error?.message ??
+            json?.message ??
+            "Admin sign in failed. Please try again.",
+        );
+      }
 
-        const userData: User = {
-          id: rawUser.id,
-          email: rawUser.email,
-          name:
-            rawUser.name ||
-            `${rawUser.first_name ?? ""} ${rawUser.last_name ?? ""}`.trim() ||
-            rawUser.email,
-          picture: rawUser.picture,
-          role: rawUser.role as UserRole,
-        };
+      const payload = json.data ?? json;
+      const userData: User = {
+        id: payload.admin?.id ?? "admin",
+        email: payload.admin?.email ?? email,
+        name: "Admin",
+        role: "admin",
+      };
 
-        await AsyncStorage.setItem(StorageKeys.user, JSON.stringify(userData));
-        await secureStorage.setItem(StorageKeys.authToken, payload.token);
-        if (payload.refreshToken) {
-          await secureStorage.setItem(
-            StorageKeys.refreshToken,
-            payload.refreshToken,
-          );
-        }
-        setUser(userData);
-        setError(null);
+      await AsyncStorage.setItem(StorageKeys.user, JSON.stringify(userData));
+      await secureStorage.setItem(StorageKeys.authToken, payload.token);
+      setUser(userData);
+    } catch (e: any) {
+      setError(e.message || "Admin sign in failed. Please try again.");
+      throw e;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  /**
+   * Google sign-in — IDENTICAL server-side flow to the website:
+   * 1. Open the backend's GET /auth/google in a secure browser session.
+   * 2. The backend performs the whole OAuth dance (Web client + secret stay
+   *    server-side; its Google callback URLs are already registered).
+   * 3. With ?mobile=1 the backend redirects to the app's deep link
+   *    (wenzetiindakuapp://auth/callback?token=...) — caught by the Linking
+   *    listener below.
+   * 4. Load the user with GET /auth/me and persist the session.
+   */
+  const finishGoogleSignIn = async (jwt: string) => {
+    try {
+      const meRes = await fetch(`${ApiConfig.baseUrl}/auth/me`, {
+        headers: { Authorization: `Bearer ${jwt}` },
+      });
+      const meJson = await meRes.json();
+      if (!meRes.ok || !meJson?.data?.user) {
+        setError(
+          meJson?.error?.message ||
+            "Google sign in failed. Please try again.",
+        );
         return;
       }
-    } catch (e) {
-      logger.warn(
-        "Backend Google exchange failed, falling back to Google userinfo (limited mode)",
-      );
-    }
-
-    // Fallback: lightweight Google profile, not a full backend-authenticated session
-    try {
-      const googleRes = await fetch(
-        "https://www.googleapis.com/userinfo/v2/me",
-        {
-          headers: { Authorization: `Bearer ${accessToken}` },
-        },
-      );
-      const userInfo = await googleRes.json();
+      const rawUser = meJson.data.user;
 
       const userData: User = {
-        id: userInfo.id,
-        email: userInfo.email,
-        name: userInfo.name || userInfo.email,
-        picture: userInfo.picture,
+        id: rawUser.id,
+        email: rawUser.email,
+        name:
+          [rawUser.firstName, rawUser.lastName].filter(Boolean).join(" ") ||
+          rawUser.email,
+        picture: rawUser.profilePhoto,
         role: "customer",
       };
 
       await AsyncStorage.setItem(StorageKeys.user, JSON.stringify(userData));
-      // Important: do NOT store the Google access token as backend auth token
+      await secureStorage.setItem(StorageKeys.authToken, jwt);
       setUser(userData);
-      setError(
-        "Limited Google login: some features may be unavailable. Please try again later.",
-      );
-    } catch (e) {
-      logger.error("Failed to fetch Google user info:", e);
-      setError("Failed to get user information from Google.");
+      setError(null);
+    } catch (e: any) {
+      logger.error("Google sign in failed:", e);
+      setError("Google sign in failed. Please try again.");
     } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const signInWithGoogle = async () => {
+    try {
+      setError(null);
+      setIsLoading(true);
+
+      let handled = false;
+      const sub = Linking.addEventListener("url", (event) => {
+        const match = event.url.match(/[?&]token=([^&]+)/);
+        if (match && !handled) {
+          handled = true;
+          sub.remove();
+          finishGoogleSignIn(decodeURIComponent(match[1]));
+        }
+      });
+
+      const result = await WebBrowser.openAuthSessionAsync(
+        `${ApiConfig.baseUrl}/auth/google?mobile=1`,
+        "wenzetiindakuapp://auth/callback",
+      );
+      sub.remove();
+
+      // Fallback: some Android versions hand the final redirect URL back
+      // through the browser result instead of the deep link
+      if (!handled && result.type === "success") {
+        const match = result.url?.match?.(/[?&]token=([^&]+)/);
+        if (match) {
+          handled = true;
+          await finishGoogleSignIn(decodeURIComponent(match[1]));
+        }
+      }
+      if (!handled) {
+        setIsLoading(false); // user cancelled
+      }
+    } catch (e: any) {
+      logger.error("Google sign in failed:", e);
+      setError("Google sign in failed. Please try again.");
       setIsLoading(false);
     }
   };
@@ -344,16 +386,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const signInWithGoogle = async () => {
-    try {
-      setError(null);
-      await promptAsync();
-    } catch (e: any) {
-      setError("Google sign in failed. Please try again.");
-      throw e;
-    }
-  };
-
   const signOut = async () => {
     try {
       setIsLoading(true);
@@ -371,6 +403,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const deleteAccount = async (confirmation: string) => {
+    try {
+      setIsLoading(true);
+      const token = await secureStorage.getItem(StorageKeys.authToken);
+      if (!token) throw new Error("Not signed in");
+
+      const res = await fetch(`${ApiConfig.baseUrl}/customer/delete-account`, {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ confirmation }),
+      });
+      const json = await res.json().catch(() => null);
+
+      if (!res.ok) {
+        throw new Error(
+          json?.error?.message ??
+            json?.message ??
+            "Failed to delete account. Please try again.",
+        );
+      }
+
+      // Wipe all local session data
+      await AsyncStorage.removeItem(StorageKeys.user);
+      await AsyncStorage.removeItem(StorageKeys.cart);
+      await secureStorage.multiRemove([
+        StorageKeys.authToken,
+        StorageKeys.refreshToken,
+      ]);
+      setUser(null);
+    } catch (e: any) {
+      logger.error("Delete account failed:", e);
+      setError(e.message || "Failed to delete account.");
+      throw e;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -381,7 +454,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signUpCustomer,
         requestPasswordReset,
         resetPassword,
+        adminSignIn,
         signInWithGoogle,
+        finishGoogleSignIn,
+        deleteAccount,
         signOut,
         error,
       }}

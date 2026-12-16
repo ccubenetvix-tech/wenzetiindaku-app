@@ -307,9 +307,29 @@ export function useWishlist() {
     queryFn: async () => {
       const res = await apiClient.get<{
         success: boolean;
-        data: { wishlist: WishlistItem[] };
+        data: { wishlist: any[] };
       }>("/customer/wishlist");
-      return res.data.wishlist;
+      // Backend returns raw rows: { id, product_id, created_at,
+      //   product: { ...snake_case product..., vendor: { business_name } } }
+      return (res.data.wishlist ?? []).map((row: any): WishlistItem => {
+        const p = row?.product ?? {};
+        return {
+          id: row?.id,
+          productId: row?.product_id ?? p.id,
+          product: {
+            id: p.id ?? row?.product_id,
+            name: p.name ?? "",
+            price: Number(p.price) || 0,
+            primaryImage: p.images?.[0] ?? "",
+            inStock: (p.stock ?? 1) > 0,
+            rating: Number(p.rating) || 0,
+            store: p.vendor?.business_name
+              ? { name: p.vendor.business_name }
+              : undefined,
+          },
+          createdAt: row?.created_at,
+        };
+      });
     },
     staleTime: 2 * 60 * 1000,
   });

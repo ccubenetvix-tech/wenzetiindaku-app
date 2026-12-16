@@ -23,10 +23,13 @@ interface CategoriesApiResponse {
   data: string[];
 }
 
-// Map a raw category string → Category object for app compatibility
+// Map a raw category string → Category object for app compatibility.
+// IMPORTANT: id must be the raw category NAME — the backend filters products
+// with ?category=<exact name> (routes/products.js eq('category', category)),
+// and product.categoryId stores that same name.
 function mapStringToCategory(name: string, index: number): Category {
   return {
-    id: name.toLowerCase().replace(/\s+/g, '-'),
+    id: name,
     name,
     slug: name.toLowerCase().replace(/\s+/g, '-'),
     description: '',

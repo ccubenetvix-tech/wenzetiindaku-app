@@ -42,8 +42,9 @@ export function ProductCard({ product, onAddToCart }: ProductCardProps) {
     onAddToCart?.();
   };
 
-  // Render star rating
+  // Render star rating — hidden until a customer actually reviews the product
   const renderRating = () => {
+    if (!product.reviewCount || product.reviewCount <= 0) return null;
     const fullStars = Math.floor(product.rating);
     const hasHalfStar = product.rating % 1 >= 0.5;
     const emptyStars = 5 - fullStars - (hasHalfStar ? 1 : 0);

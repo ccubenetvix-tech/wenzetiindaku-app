@@ -59,7 +59,7 @@ export default function EditProfileScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <Header title="Edit Profile" showSearch={false} showBack />
       <KeyboardAvoidingView
         style={{ flex: 1 }}

@@ -5,6 +5,7 @@
  */
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useEffect } from "react";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { CartItem, Product } from "./types";
@@ -36,9 +37,9 @@ interface CartState {
   getItemQuantity: (productId: string) => number;
 }
 
-const TAX_RATE = 0.0; // 0% tax (adjust as needed)
-const FREE_SHIPPING_THRESHOLD = 50;
-const SHIPPING_COST = 5;
+// VAT is included in vendor prices; shipping charges not applied in the app
+const TAX_RATE = 0.0;
+const SHIPPING_COST = 0;
 
 export const useCartStore = create<CartState>()(
   persist(
@@ -65,7 +66,7 @@ export const useCartStore = create<CartState>()(
       get shipping() {
         const subtotal = get().subtotal;
         if (subtotal === 0) return 0;
-        return subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_COST;
+        return 0;
       },
 
       get total() {
@@ -151,9 +152,8 @@ export const useCartSubtotal = () =>
 
 export const useCartTotal = () => {
   const subtotal = useCartSubtotal();
-  const tax = subtotal * TAX_RATE;
-  const shipping =
-    subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : subtotal > 0 ? SHIPPING_COST : 0;
+  const tax = 0;
+  const shipping = 0;
   return subtotal + tax + shipping;
 };
 
@@ -172,7 +172,16 @@ export function useSyncedCart() {
     getItemQuantity,
   } = useCartStore();
 
-  // Load remote cart into local store (call from cart screen when user is logged in)
+  // Load remote cart into local store whenever auth state changes
+  // (sign-in/app launch) so the app matches the website/backend cart
+  useEffect(() => {
+    if (isAuthenticated) {
+      loadRemoteCart().catch((e) =>
+        console.warn("Failed to load remote cart:", e),
+      );
+    }
+  }, [isAuthenticated]);
+
   async function loadRemoteCart() {
     if (!isAuthenticated) return;
     const remoteItems = await fetchCart();
@@ -191,9 +200,13 @@ export function useSyncedCart() {
     addItem(product, quantity);
     try {
       await addToCartApi(product.id, quantity);
+      // Re-sync so local items carry the real backend cart-row ids
+      // (PUT/DELETE /cart/:itemId need the real id, not the synthetic one)
+      await loadRemoteCart();
     } catch (e) {
       // Optionally: rollback or refetch
       console.warn("Failed to sync addToCart to backend", e);
+      await loadRemoteCart();
     }
   }
 

@@ -29,7 +29,7 @@ export default function CategoryProductsScreen() {
 
   if (isLoading) {
     return (
-      <SafeAreaView style={styles.container} edges={['top']}>
+      <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
         <Header showSearch={false} showBack title={name || 'Category'} />
         <View style={styles.grid}>
           {[1, 2, 3, 4].map((i) => (
@@ -42,7 +42,7 @@ export default function CategoryProductsScreen() {
 
   if (error) {
     return (
-      <SafeAreaView style={styles.container} edges={['top']}>
+      <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
         <Header showSearch={false} showBack title={name || 'Category'} />
         <ErrorState 
           message="Failed to load products" 
@@ -53,7 +53,7 @@ export default function CategoryProductsScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <Header showSearch={false} showBack title={name || 'Category'} />
       
       <FlatList

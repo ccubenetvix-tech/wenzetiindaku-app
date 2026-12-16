@@ -105,7 +105,7 @@ export function StoreCard({ store, variant = 'horizontal' }: StoreCardProps) {
           </View>
           <View style={styles.statItem}>
             <Ionicons name="star" size={14} color={Colors.star} />
-            <Text style={styles.statText}>{store.rating.toFixed(1)}</Text>
+            <Text style={styles.statText}>{store.reviewCount > 0 ? store.rating.toFixed(1) : 'New'}</Text>
           </View>
         </View>
 
