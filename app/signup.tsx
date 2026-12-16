@@ -29,8 +29,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 const WenzeLogo = require('@/assets/images/splash-icon.png');
 
+// Mirrors the backend's isValidPassword (utils/validation.js):
+// at least 8 characters with uppercase, lowercase and a digit
 const isStrongPassword = (password: string): boolean =>
-  password.length >= 8 && /[^A-Za-z0-9]/.test(password);
+  password.length >= 8 && /[a-z]/.test(password) && /[A-Z]/.test(password) && /\d/.test(password);
 
 const isValidEmail = (email: string): boolean =>
   /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -121,7 +123,7 @@ export default function SignUpScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <StatusBar style="dark" />
       <KeyboardAvoidingView
         style={styles.container}
@@ -243,7 +245,8 @@ export default function SignUpScreen() {
               </View>
               {password.length > 0 && !isStrongPassword(password) && (
                 <Text style={styles.hintTextError}>
-                  At least 8 characters with a special character
+                  At least 8 characters with an uppercase letter, a lowercase
+                  letter and a number
                 </Text>
               )}
               {isStrongPassword(password) && (

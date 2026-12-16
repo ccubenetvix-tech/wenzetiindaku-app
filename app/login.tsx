@@ -6,6 +6,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useState } from 'react';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   ActivityIndicator,
   Alert,
@@ -28,6 +29,7 @@ const WenzeLogo = require('@/assets/images/splash-icon.png');
 export default function LoginScreen() {
   const router = useRouter();
   const { signInWithEmail, signInWithGoogle, isLoading } = useAuth();
+  const [role, setRole] = useState<'customer' | 'vendor'>('customer');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -39,9 +41,8 @@ export default function LoginScreen() {
       return;
     }
     try {
-      await signInWithEmail(email, password, 'customer');
-      // Navigate to tabs after successful login
-      router.replace('/(tabs)');
+      await signInWithEmail(email, password, role);
+      router.replace(role === 'vendor' ? '/vendor' : '/(tabs)');
     } catch (err: any) {
       Alert.alert('Sign In Failed', err.message || 'Please try again');
     }
@@ -76,10 +77,11 @@ export default function LoginScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
       <StatusBar style="dark" />
       <ScrollView
         contentContainerStyle={styles.scrollContent}
@@ -96,11 +98,30 @@ export default function LoginScreen() {
             </View>
           </View>
           <Text style={styles.welcomeText}>Welcome Back</Text>
-          <Text style={styles.subtitleText}>Sign in to your customer account</Text>
+          <Text style={styles.subtitleText}>
+            {role === 'customer'
+              ? 'Sign in to your customer account'
+              : 'Sign in to your vendor account'}
+          </Text>
         </View>
 
         {/* Form Section */}
         <View style={styles.formContainer}>
+          {/* Role selector */}
+          <View style={styles.roleRow}>
+            {(['customer', 'vendor'] as const).map((r) => (
+              <TouchableOpacity
+                key={r}
+                style={[styles.roleChip, role === r && styles.roleChipActive]}
+                onPress={() => setRole(r)}
+              >
+                <Text style={[styles.roleChipText, role === r && styles.roleChipTextActive]}>
+                  {r === 'customer' ? 'Customer' : 'Vendor'}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
           {/* Email Input */}
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>Email Address</Text>
@@ -176,37 +197,41 @@ export default function LoginScreen() {
             )}
           </TouchableOpacity>
 
-          {/* Divider */}
-          <View style={styles.dividerContainer}>
-            <View style={styles.divider} />
-            <Text style={styles.dividerText}>Or continue with</Text>
-            <View style={styles.divider} />
-          </View>
+          {role === 'customer' && (
+            <>
+              {/* Divider */}
+              <View style={styles.dividerContainer}>
+                <View style={styles.divider} />
+                <Text style={styles.dividerText}>Or continue with</Text>
+                <View style={styles.divider} />
+              </View>
 
-          {/* Google Sign In */}
-          <TouchableOpacity 
-            style={[styles.googleButton, isLoading && styles.googleButtonDisabled]} 
-            onPress={handleGoogleSignIn}
-            disabled={isLoading}
-          >
-            <Ionicons name="logo-google" size={20} color={Colors.google} />
-            <Text style={styles.googleButtonText}>Continue with Google</Text>
-          </TouchableOpacity>
+              {/* Google Sign In */}
+              <TouchableOpacity 
+                style={[styles.googleButton, isLoading && styles.googleButtonDisabled]} 
+                onPress={handleGoogleSignIn}
+                disabled={isLoading}
+              >
+                <Ionicons name="logo-google" size={20} color={Colors.google} />
+                <Text style={styles.googleButtonText}>Continue with Google</Text>
+              </TouchableOpacity>
 
-          {/* Sign Up Link */}
-          <View style={styles.signUpContainer}>
-            <Text style={styles.signUpText}>Don&apos;t have an account? </Text>
-            <TouchableOpacity onPress={handleSignUp}>
-              <Text style={styles.signUpLink}>Sign up here</Text>
-            </TouchableOpacity>
-          </View>
+              {/* Sign Up Link */}
+              <View style={styles.signUpContainer}>
+                <Text style={styles.signUpText}>Don&apos;t have an account? </Text>
+                <TouchableOpacity onPress={handleSignUp}>
+                  <Text style={styles.signUpLink}>Sign up here</Text>
+                </TouchableOpacity>
+              </View>
 
-          {/* Vendor Link */}
-          <TouchableOpacity style={styles.vendorContainer} onPress={handleBecomeVendor}>
-            <Ionicons name="briefcase-outline" size={18} color={Colors.secondary} />
-            <Text style={styles.vendorText}>Want to sell? </Text>
-            <Text style={styles.vendorLink}>Become a vendor</Text>
-          </TouchableOpacity>
+              {/* Vendor Link */}
+              <TouchableOpacity style={styles.vendorContainer} onPress={handleBecomeVendor}>
+                <Ionicons name="briefcase-outline" size={18} color={Colors.secondary} />
+                <Text style={styles.vendorText}>Want to sell? </Text>
+                <Text style={styles.vendorLink}>Become a vendor</Text>
+              </TouchableOpacity>
+            </>
+          )}
         </View>
 
         {/* Support Section */}
@@ -234,7 +259,8 @@ export default function LoginScreen() {
           </View>
         </View>
       </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
@@ -246,7 +272,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: 24,
-    paddingTop: 60,
+    paddingTop: 20,
     paddingBottom: 40,
   },
   header: {
@@ -287,6 +313,33 @@ const styles = StyleSheet.create({
   subtitleText: {
     fontSize: 16,
     color: Colors.text.secondary,
+  },
+  roleRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 20,
+  },
+  roleChip: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.gray[200],
+    backgroundColor: Colors.gray[50],
+    alignItems: 'center',
+  },
+  roleChipActive: {
+    borderColor: Colors.primary,
+    backgroundColor: Colors.primaryFaded,
+  },
+  roleChipText: {
+    fontSize: 14,
+    fontFamily: FontFamily.medium,
+    color: Colors.text.secondary,
+  },
+  roleChipTextActive: {
+    color: Colors.primary,
+    fontFamily: FontFamily.semibold,
   },
   formContainer: {
     width: '100%',

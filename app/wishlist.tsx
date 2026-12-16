@@ -110,7 +110,7 @@ export default function WishlistScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <Header title="Wishlist" showSearch={false} showBack />
 
       {isLoading ? (

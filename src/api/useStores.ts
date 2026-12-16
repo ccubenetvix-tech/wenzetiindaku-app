@@ -20,6 +20,13 @@ export const storeKeys = {
 };
 
 // Backend response shapes
+interface ProductsApiResponse {
+  success: boolean;
+  data: {
+    products: any[];
+  };
+}
+
 interface VendorsApiResponse {
   success: boolean;
   data: {
@@ -35,8 +42,26 @@ interface VendorApiResponse {
   };
 }
 
+// Count active products per vendor so store cards can show real counts
+// (the /products/vendors endpoint does not include product counts)
+async function fetchVendorProductCounts(): Promise<Record<string, number>> {
+  try {
+    const res = await apiClient.get<ProductsApiResponse>('/products', { limit: 1000 });
+    const counts: Record<string, number> = {};
+    for (const p of res.data?.products ?? []) {
+      if (p.vendor_id) {
+        counts[p.vendor_id] = (counts[p.vendor_id] ?? 0) + 1;
+      }
+    }
+    return counts;
+  } catch (e) {
+    console.warn('Failed to fetch product counts:', e);
+    return {};
+  }
+}
+
 // Map backend vendor shape → app Store type
-function mapVendorToStore(v: any): Store {
+function mapVendorToStore(v: any, counts: Record<string, number> = {}): Store {
   return {
     id: v.id,
     name: v.business_name,
@@ -46,7 +71,7 @@ function mapVendorToStore(v: any): Store {
     coverImage: v.cover_image,
     city: v.city ?? '',
     country: v.country ?? '',
-    productCount: v.product_count ?? 0,
+    productCount: counts[v.id] ?? v.product_count ?? 0,
     rating: v.rating ?? 0,
     reviewCount: v.review_count ?? 0,
     categories: v.categories ?? [],
@@ -56,18 +81,27 @@ function mapVendorToStore(v: any): Store {
 }
 
 async function fetchStores(): Promise<Store[]> {
-  const response = await apiClient.get<VendorsApiResponse>('/products/vendors');
-  return (response.data?.vendors ?? []).map(mapVendorToStore);
+  const [response, counts] = await Promise.all([
+    apiClient.get<VendorsApiResponse>('/products/vendors'),
+    fetchVendorProductCounts(),
+  ]);
+  return (response.data?.vendors ?? []).map((v) => mapVendorToStore(v, counts));
 }
 
 async function fetchTopStores(): Promise<Store[]> {
-  const response = await apiClient.get<VendorsApiResponse>('/products/vendors', { limit: 5 });
-  return (response.data?.vendors ?? []).map(mapVendorToStore);
+  const [response, counts] = await Promise.all([
+    apiClient.get<VendorsApiResponse>('/products/vendors', { limit: 5 }),
+    fetchVendorProductCounts(),
+  ]);
+  return (response.data?.vendors ?? []).map((v) => mapVendorToStore(v, counts));
 }
 
 async function fetchStore(id: string): Promise<Store> {
-  const response = await apiClient.get<VendorApiResponse>(`/products/vendors/${id}`);
-  return mapVendorToStore(response.data?.vendor);
+  const [response, counts] = await Promise.all([
+    apiClient.get<VendorApiResponse>(`/products/vendors/${id}`),
+    fetchVendorProductCounts(),
+  ]);
+  return mapVendorToStore(response.data?.vendor, counts);
 }
 
 export function useStores() {

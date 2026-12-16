@@ -38,12 +38,13 @@ export const AppConfig = {
 
 export const StorageKeys = {
   // Non-sensitive (AsyncStorage)
-  user: '@wenzetiindaku:user',
-  cart: '@wenzetiindaku:cart',
-  checkout: '@wenzetiindaku:checkout',
-  // Sensitive (expo-secure-store)
-  authToken: '@wenzetiindaku:auth_token',
-  refreshToken: '@wenzetiindaku:refresh_token',
+  user: 'wenze_user_v2',
+  cart: 'wenze_cart_v2',
+  checkout: 'wenze_checkout_v2',
+  // Sensitive (expo-secure-store) — Android Keystore only allows
+  // [a-zA-Z0-9.\-_] in keys, so no '@' or ':' here
+  authToken: 'wenze_auth_token',
+  refreshToken: 'wenze_refresh_token',
 } as const;
 
 export const CheckoutConfig = {

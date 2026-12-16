@@ -82,7 +82,7 @@ export default function ConfirmationScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       {/* Header with Logo */}
       <View style={styles.header}>
         <View style={styles.headerLogoContainer}>

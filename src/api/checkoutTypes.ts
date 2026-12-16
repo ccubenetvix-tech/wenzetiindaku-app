@@ -41,8 +41,9 @@ export interface ShippingAddressFormErrors {
   country?: string;
 }
 
-// Payment Method Types — the backend supports COD and MaishaPay online checkout
-export type PaymentMethodType = 'online' | 'cod' | 'maishapay';
+// Payment Method Types — online payments are disabled for now (MaishaPay
+// integration paused); Cash on Delivery is the only method in the app.
+export type PaymentMethodType = 'cod';
 
 export interface PaymentMethod {
   id: string;
@@ -53,13 +54,6 @@ export interface PaymentMethod {
 }
 
 export const PAYMENT_METHODS: PaymentMethod[] = [
-  {
-    id: 'maishapay',
-    type: 'maishapay',
-    name: 'Pay Online (MaishaPay)',
-    description: 'Pay securely online with card or mobile money',
-    enabled: true,
-  },
   {
     id: 'cod',
     type: 'cod',

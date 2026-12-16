@@ -69,7 +69,7 @@ async function fetchFeaturedProducts(): Promise<Product[]> {
 
 async function fetchProducts(filters: ProductFilters): Promise<Product[]> {
   // Map app filter keys → backend query param names
-  const params: Record<string, any> = {};
+  const params: Record<string, any> = { limit: 50 };
   if (filters.search) params.search = filters.search;
   if (filters.categoryId) params.category = filters.categoryId;
   if (filters.storeId) params.vendor_id = filters.storeId;
@@ -87,12 +87,12 @@ async function fetchProduct(id: string): Promise<Product> {
 }
 
 async function fetchProductsByCategory(categoryId: string): Promise<Product[]> {
-  const response = await apiClient.get<ProductsApiResponse>('/products', { category: categoryId });
+  const response = await apiClient.get<ProductsApiResponse>('/products', { category: categoryId, limit: 50 });
   return (response.data?.products ?? []).map(mapProduct);
 }
 
 async function fetchProductsByStore(storeId: string): Promise<Product[]> {
-  const response = await apiClient.get<ProductsApiResponse>('/products', { vendor_id: storeId });
+  const response = await apiClient.get<ProductsApiResponse>('/products', { vendor_id: storeId, limit: 50 });
   return (response.data?.products ?? []).map(mapProduct);
 }
 

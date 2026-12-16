@@ -53,10 +53,14 @@ export function CategoryCard({ category, variant = 'horizontal' }: CategoryCardP
         </View>
         <View style={styles.gridContent}>
           <Text style={styles.gridTitle} numberOfLines={2}>{category.name}</Text>
-          <Text style={styles.gridDescription} numberOfLines={2}>
-            {category.description}
-          </Text>
-          <Text style={styles.productCount}>{category.productCount} Products</Text>
+          {category.description ? (
+            <Text style={styles.gridDescription} numberOfLines={2}>
+              {category.description}
+            </Text>
+          ) : null}
+          {category.productCount > 0 && (
+            <Text style={styles.productCount}>{category.productCount} Products</Text>
+          )}
         </View>
       </TouchableOpacity>
     );
@@ -79,10 +83,14 @@ export function CategoryCard({ category, variant = 'horizontal' }: CategoryCardP
       </View>
       <View style={styles.horizontalContent}>
         <Text style={styles.horizontalTitle} numberOfLines={1}>{category.name}</Text>
-        <Text style={styles.horizontalDescription} numberOfLines={1}>
-          {category.description}
-        </Text>
-        <Text style={styles.productCount}>{category.productCount} Products</Text>
+        {category.description ? (
+          <Text style={styles.horizontalDescription} numberOfLines={1}>
+            {category.description}
+          </Text>
+        ) : null}
+        {category.productCount > 0 && (
+          <Text style={styles.productCount}>{category.productCount} Products</Text>
+        )}
       </View>
     </TouchableOpacity>
   );

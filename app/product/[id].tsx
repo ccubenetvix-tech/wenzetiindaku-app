@@ -61,6 +61,7 @@ export default function ProductDetailsScreen() {
 
   const renderRating = () => {
     if (!product) return null;
+    if (!product.reviewCount || product.reviewCount <= 0) return null;
 
     const fullStars = Math.floor(product.rating);
     const hasHalfStar = product.rating % 1 >= 0.5;
